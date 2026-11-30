@@ -7,7 +7,7 @@ const { logAudit } = require('../services/audit');
 const router = express.Router();
 
 const cleanPhone = (v) => String(v || '').replace(/\D/g, '').slice(-10);
-const isPin = (v) => /^\d{4,6}$/.test(String(v || ''));
+const isPin = (v) => /^\d{4}$/.test(String(v || ''));
 
 const lockedError = (user) => {
   const mins = Math.ceil((user.lockedUntil - Date.now()) / 60000);
@@ -28,7 +28,7 @@ const sessionResponse = (user, session, branch) => ({
 // ---------------------------------------------------------------------------
 router.post('/login', async (req, res) => {
   const { mode, pin } = req.body || {};
-  if (!isPin(pin)) throw badRequest('Enter your 4–6 digit PIN.');
+  if (!isPin(pin)) throw badRequest('Enter your 4-digit PIN.');
 
   if (mode === 'owner') {
     const phone = cleanPhone(req.body.phone);
@@ -114,7 +114,7 @@ router.get('/owner-phones', authenticate, requireOwner, (req, res) => {
 router.put('/owner-phones/:phone', authenticate, requireOwner, async (req, res) => {
   const phone = cleanPhone(req.params.phone);
   if (phone.length !== 10) throw badRequest('Phone number must be 10 digits.');
-  if (!isPin(req.body.pin)) throw badRequest('PIN must be 4–6 digits.');
+  if (!isPin(req.body.pin)) throw badRequest('PIN must be 4 digits.');
 
   const owner = req.user.doc;
   const hashed = await User.hashPin(req.body.pin);

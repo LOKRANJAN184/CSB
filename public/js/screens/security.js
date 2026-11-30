@@ -34,7 +34,7 @@ export default async function securityScreen(ctx) {
     const f = { phone: phone || '', pin: '', confirm: '' };
     const save = h('button', { class: 'btn btn--primary btn--block', onclick: () => busy(save, async () => {
       if (!/^\d{10}$/.test(f.phone)) return toast('Enter a 10-digit phone number', 'bad');
-      if (!/^\d{4,6}$/.test(f.pin)) return toast('PIN must be 4–6 digits', 'bad');
+      if (!/^\d{4}$/.test(f.pin)) return toast('PIN must be 4 digits', 'bad');
       if (f.pin !== f.confirm) return toast('The two PINs do not match', 'bad');
       try { await api(`/api/auth/owner-phones/${f.phone}`, { method: 'PUT', body: { pin: f.pin } }); sheet.close(); toast('PIN saved', 'good'); load(); }
       catch (err) { toastError(err); }
@@ -43,8 +43,8 @@ export default async function securityScreen(ctx) {
       title: phone ? `New PIN for ${maskPhone(phone)}` : 'Add owner phone',
       body: h('div', { class: 'stack' },
         !phone && textField({ label: 'Mobile number', type: 'tel', inputmode: 'numeric', maxlength: 10, onInput: (v) => (f.phone = v.replace(/\D/g, '')) }),
-        textField({ label: 'New PIN', type: 'password', inputmode: 'numeric', maxlength: 6, autocomplete: 'new-password', onInput: (v) => (f.pin = v) }),
-        textField({ label: 'Type the PIN again', type: 'password', inputmode: 'numeric', maxlength: 6, autocomplete: 'new-password', onInput: (v) => (f.confirm = v) })
+        textField({ label: 'New PIN (4 digits)', type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'new-password', onInput: (v) => (f.pin = v) }),
+        textField({ label: 'Type the PIN again', type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'new-password', onInput: (v) => (f.confirm = v) })
       ),
       actions: [save],
     });

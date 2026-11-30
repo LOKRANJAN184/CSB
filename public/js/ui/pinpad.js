@@ -5,7 +5,7 @@ import { icon } from './icons.js';
  * On-screen PIN keypad (big targets for the shop counter).
  * Physical keyboards work too. Calls onSubmit(pin) when ✓ is pressed.
  */
-export function pinPad({ onSubmit, min = 4, max = 6 }) {
+export function pinPad({ onSubmit, min = 4, max = 4 }) {
   let pin = '';
   const dots = h('div', { class: 'pin-dots', 'aria-live': 'polite', 'aria-label': 'PIN' });
   const ok = h('button', { type: 'button', class: 'key--ok', 'aria-label': 'Log in', onclick: () => submit() }, icon('check'));

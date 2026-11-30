@@ -80,13 +80,13 @@ export default async function branchesScreen(ctx) {
   function setManagerPin(b) {
     let pin = '';
     const save = h('button', { class: 'btn btn--primary btn--block', onclick: () => busy(save, async () => {
-      if (!/^\d{4,6}$/.test(pin)) return toast('PIN must be 4–6 digits', 'bad');
+      if (!/^\d{4}$/.test(pin)) return toast('PIN must be 4 digits', 'bad');
       try { await api(`/api/branches/${b.id}/manager`, { method: 'PUT', body: { pin } }); sheet.close(); toast('Manager PIN saved. Tell the manager the new PIN.', 'good'); load(); }
       catch (err) { toastError(err); }
     }) }, 'Save PIN');
     const sheet = openSheet({
       title: `Manager PIN · ${b.name}`,
-      body: textField({ label: 'New PIN (4–6 digits)', type: 'password', inputmode: 'numeric', maxlength: 6, autocomplete: 'new-password', onInput: (v) => (pin = v) }),
+      body: textField({ label: 'New PIN (4 digits)', type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'new-password', onInput: (v) => (pin = v) }),
       actions: [save],
     });
   }
