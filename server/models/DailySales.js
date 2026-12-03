@@ -25,6 +25,8 @@ const dailySalesSchema = new mongoose.Schema(
     expenses: [expenseSchema],
     totalExpenses: { type: Number, default: 0 },
     totalCash: { type: Number, default: 0, min: 0 },
+    gpay1: { type: Number, default: 0, min: 0 },
+    gpay2: { type: Number, default: 0, min: 0 },
     totalGpay: { type: Number, default: 0, min: 0 },
     totalAccounted: { type: Number, default: 0 },
     difference: { type: Number, default: 0 },
@@ -41,11 +43,14 @@ dailySalesSchema.index({ branchId: 1, date: 1 }, { unique: true });
 const round2 = (n) => Math.round(n * 100) / 100;
 
 /** The single place where the tally maths lives. */
-dailySalesSchema.statics.computeTally = ({ systemSales = 0, expenses = [], totalCash = 0, totalGpay = 0 }) => {
+dailySalesSchema.statics.computeTally = ({ systemSales = 0, expenses = [], totalCash = 0, gpay1, gpay2, totalGpay = 0 }) => {
   const totalExpenses = round2(expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0));
-  const totalAccounted = round2(totalExpenses + totalCash + totalGpay);
+  const computedGpay = (gpay1 !== undefined || gpay2 !== undefined)
+    ? round2((Number(gpay1) || 0) + (Number(gpay2) || 0))
+    : round2(Number(totalGpay) || 0);
+  const totalAccounted = round2(totalExpenses + totalCash + computedGpay);
   const difference = round2(totalAccounted - systemSales);
-  return { totalExpenses, totalAccounted, difference, isTallied: difference === 0 };
+  return { totalExpenses, totalGpay: computedGpay, totalAccounted, difference, isTallied: difference === 0 };
 };
 
 dailySalesSchema.pre('save', function () {

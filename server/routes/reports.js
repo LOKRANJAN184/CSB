@@ -27,15 +27,19 @@ const round2 = (n) => Math.round(n * 100) / 100;
 function sumSales(records) {
   const t = records.reduce(
     (acc, r) => {
+      const g1 = r.gpay1 !== undefined ? (r.gpay1 || 0) : (r.totalGpay || 0);
+      const g2 = r.gpay2 !== undefined ? (r.gpay2 || 0) : 0;
       acc.systemSales += r.systemSales || 0;
       acc.expenses += r.totalExpenses || 0;
       acc.cash += r.totalCash || 0;
-      acc.gpay += r.totalGpay || 0;
+      acc.gpay1 += g1;
+      acc.gpay2 += g2;
+      acc.gpay += round2(g1 + g2);
       if (r.isTallied) acc.talliedDays += 1;
       else acc.mismatchDays += 1;
       return acc;
     },
-    { systemSales: 0, expenses: 0, cash: 0, gpay: 0, talliedDays: 0, mismatchDays: 0 }
+    { systemSales: 0, expenses: 0, cash: 0, gpay1: 0, gpay2: 0, gpay: 0, talliedDays: 0, mismatchDays: 0 }
   );
   t.accounted = round2(t.expenses + t.cash + t.gpay);
   t.difference = round2(t.accounted - t.systemSales);
@@ -54,15 +58,27 @@ async function salesForRange(req, from, to) {
   const dates = eachDate(from, to);
   const byBranch = branches.map((b) => {
     const byDate = new Map(records.filter((r) => String(r.branchId) === String(b._id)).map((r) => [r.date, r]));
-    const list = dates.map((date) => byDate.get(date) || {
-      date,
-      systemSales: 0,
-      totalExpenses: 0,
-      totalCash: 0,
-      totalGpay: 0,
-      totalAccounted: 0,
-      difference: 0,
-      isTallied: true,
+    const list = dates.map((date) => {
+      const r = byDate.get(date);
+      if (!r) {
+        return {
+          date,
+          systemSales: 0,
+          totalExpenses: 0,
+          totalCash: 0,
+          gpay1: 0,
+          gpay2: 0,
+          totalGpay: 0,
+          totalAccounted: 0,
+          difference: 0,
+          isTallied: true,
+        };
+      }
+      return {
+        ...r,
+        gpay1: r.gpay1 !== undefined ? (r.gpay1 || 0) : (r.totalGpay || 0),
+        gpay2: r.gpay2 !== undefined ? (r.gpay2 || 0) : 0,
+      };
     });
     return { branchId: b._id, branchName: b.name, totals: sumSales(list), records: list };
   });
@@ -170,16 +186,16 @@ router.get('/sales.pdf', requireOwner, async (req, res) => {
   const all = req.branchId === 'all';
 
   const columns = all
-    ? [{ label: 'Branch', width: 0.25 }, { label: 'Days', width: 0.08, align: 'right' }, { label: 'System Sales', width: 0.15, align: 'right' }, { label: 'Expenses', width: 0.13, align: 'right' }, { label: 'Cash', width: 0.13, align: 'right' }, { label: 'GPay', width: 0.13, align: 'right' }, { label: 'Difference', width: 0.13, align: 'right' }]
-    : [{ label: 'Date', width: 0.14 }, { label: 'System Sales', width: 0.16, align: 'right' }, { label: 'Expenses', width: 0.14, align: 'right' }, { label: 'Cash', width: 0.14, align: 'right' }, { label: 'GPay', width: 0.14, align: 'right' }, { label: 'Accounted', width: 0.14, align: 'right' }, { label: 'Difference', width: 0.14, align: 'right' }];
+    ? [{ label: 'Branch', width: 0.22 }, { label: 'Days', width: 0.07, align: 'right' }, { label: 'System Sales', width: 0.14, align: 'right' }, { label: 'Expenses', width: 0.11, align: 'right' }, { label: 'Cash', width: 0.11, align: 'right' }, { label: 'GPay 1', width: 0.11, align: 'right' }, { label: 'GPay 2', width: 0.11, align: 'right' }, { label: 'Difference', width: 0.13, align: 'right' }]
+    : [{ label: 'Date', width: 0.13 }, { label: 'System Sales', width: 0.14, align: 'right' }, { label: 'Expenses', width: 0.12, align: 'right' }, { label: 'Cash', width: 0.12, align: 'right' }, { label: 'GPay 1', width: 0.12, align: 'right' }, { label: 'GPay 2', width: 0.12, align: 'right' }, { label: 'Accounted', width: 0.13, align: 'right' }, { label: 'Difference', width: 0.12, align: 'right' }];
 
   const rows = all
-    ? byBranch.map((b) => [b.branchName, String(b.totals.days), inr(b.totals.systemSales), inr(b.totals.expenses), inr(b.totals.cash), inr(b.totals.gpay), diffCell(b.totals.difference)])
-    : byBranch[0].records.map((r) => [dmy(r.date), inr(r.systemSales), inr(r.totalExpenses), inr(r.totalCash), inr(r.totalGpay), inr(r.totalAccounted), diffCell(r.difference)]);
+    ? byBranch.map((b) => [b.branchName, String(b.totals.days), inr(b.totals.systemSales), inr(b.totals.expenses), inr(b.totals.cash), inr(b.totals.gpay1), inr(b.totals.gpay2), diffCell(b.totals.difference)])
+    : byBranch[0].records.map((r) => [dmy(r.date), inr(r.systemSales), inr(r.totalExpenses), inr(r.totalCash), inr(r.gpay1), inr(r.gpay2), inr(r.totalAccounted), diffCell(r.difference)]);
 
   const totalRow = all
-    ? ['Total', String(totals.days), inr(totals.systemSales), inr(totals.expenses), inr(totals.cash), inr(totals.gpay), diffCell(totals.difference).text]
-    : ['Total', inr(totals.systemSales), inr(totals.expenses), inr(totals.cash), inr(totals.gpay), inr(totals.accounted), diffCell(totals.difference).text];
+    ? ['Total', String(totals.days), inr(totals.systemSales), inr(totals.expenses), inr(totals.cash), inr(totals.gpay1), inr(totals.gpay2), diffCell(totals.difference).text]
+    : ['Total', inr(totals.systemSales), inr(totals.expenses), inr(totals.cash), inr(totals.gpay1), inr(totals.gpay2), inr(totals.accounted), diffCell(totals.difference).text];
 
   const pdf = await buildReportPdf({
     title: `Sales report — ${req.branchName}`,

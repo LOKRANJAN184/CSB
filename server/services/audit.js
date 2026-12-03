@@ -32,7 +32,8 @@ async function logSalesChanges(req, before, after, date) {
   const fields = [
     ['systemSales', 'System Sales'],
     ['totalCash', 'Cash'],
-    ['totalGpay', 'GPay'],
+    ['gpay1', 'GPay 1'],
+    ['gpay2', 'GPay 2'],
     ['totalExpenses', 'Expenses'],
   ];
   for (const [key, label] of fields) {

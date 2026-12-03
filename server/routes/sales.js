@@ -11,7 +11,7 @@ const router = express.Router();
 router.use(authenticate, requireSingleBranch);
 
 const empty = (date) => ({
-  date, systemSales: 0, expenses: [], totalExpenses: 0, totalCash: 0, totalGpay: 0,
+  date, systemSales: 0, expenses: [], totalExpenses: 0, totalCash: 0, gpay1: 0, gpay2: 0, totalGpay: 0,
   totalAccounted: 0, difference: 0, isTallied: true, notes: '',
 });
 
@@ -20,6 +20,10 @@ router.get('/:date', async (req, res) => {
   const { date } = req.params;
   if (!isDate(date)) throw badRequest('Invalid date.');
   const record = await DailySales.findOne({ branchId: req.branchId, date }).lean();
+  if (record && record.gpay1 === undefined && record.gpay2 === undefined) {
+    record.gpay1 = record.totalGpay || 0;
+    record.gpay2 = 0;
+  }
   res.json({ ok: true, exists: Boolean(record), canEdit: canEditDate(req.user, date), today: today(), record: record || empty(date) });
 });
 
@@ -44,10 +48,16 @@ router.put('/:date', async (req, res) => {
     }))
     .filter((e) => e.amount > 0 || e.photoId);
 
+  const hasSplitGpay = body.gpay1 !== undefined || body.gpay2 !== undefined;
+  const gpay1 = hasSplitGpay ? money(body.gpay1) : money(body.totalGpay);
+  const gpay2 = hasSplitGpay ? money(body.gpay2) : 0;
+
   const next = {
     systemSales: money(body.systemSales),
     totalCash: money(body.totalCash),
-    totalGpay: money(body.totalGpay),
+    gpay1,
+    gpay2,
+    totalGpay: Math.round((gpay1 + gpay2) * 100) / 100,
     notes: str(body.notes, 500),
     expenses,
   };
@@ -65,7 +75,7 @@ router.put('/:date', async (req, res) => {
   if (isNew) {
     await logAudit(req, {
       recordDate: date, module: 'Sales', action: 'CREATE', fieldName: 'Daily Sales',
-      newValue: `System ₹${record.systemSales}, Cash ₹${record.totalCash}, GPay ₹${record.totalGpay}, Expenses ₹${record.totalExpenses}`,
+      newValue: `System ₹${record.systemSales}, Cash ₹${record.totalCash}, GPay1 ₹${record.gpay1}, GPay2 ₹${record.gpay2}, Expenses ₹${record.totalExpenses}`,
       description: `Sales entered for ${date}: ${record.isTallied ? 'tallied' : `difference ₹${record.difference}`}`,
     });
   } else {

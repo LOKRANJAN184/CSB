@@ -128,7 +128,8 @@ export default async function reportsScreen(ctx) {
     return h('div', { class: 'kpis' },
       h('div', { class: 'kpi kpi--wide' }, h('span', null, 'System sales'), h('strong', null, rupees(t.systemSales))),
       h('div', { class: 'kpi' }, h('span', null, 'Cash'), h('strong', null, rupees(t.cash))),
-      h('div', { class: 'kpi' }, h('span', null, 'GPay'), h('strong', null, rupees(t.gpay))),
+      h('div', { class: 'kpi' }, h('span', null, 'GPay 1'), h('strong', null, rupees(t.gpay1 ?? t.gpay))),
+      h('div', { class: 'kpi' }, h('span', null, 'GPay 2'), h('strong', null, rupees(t.gpay2 ?? 0))),
       h('div', { class: 'kpi' }, h('span', null, 'Expenses'), h('strong', null, rupees(t.expenses))),
       h('div', { class: 'kpi' }, h('span', null, 'Net difference'), h('strong', { class: t.difference === 0 ? 'good' : 'bad' }, t.difference === 0 ? '₹0' : signedRupees(t.difference))),
       h('div', { class: 'kpi kpi--wide' }, h('span', null, 'Tallied days'), h('strong', { class: t.mismatchDays ? 'bad' : 'good' }, `${t.talliedDays} of ${t.days}`, t.mismatchDays ? ` · ${t.mismatchDays} with difference` : ''))

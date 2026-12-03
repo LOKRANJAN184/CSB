@@ -31,7 +31,8 @@ export default async function salesScreen(ctx) {
   const form = {
     systemSales: r.systemSales || 0,
     totalCash: r.totalCash || 0,
-    totalGpay: r.totalGpay || 0,
+    gpay1: r.gpay1 !== undefined ? (r.gpay1 || 0) : (r.totalGpay || 0),
+    gpay2: r.gpay2 || 0,
     notes: r.notes || '',
   };
   // ONE expense per day. Older records may have several; show them combined.
@@ -49,7 +50,8 @@ export default async function salesScreen(ctx) {
   const tally = h('section', { class: 'tally', 'aria-live': 'polite', 'aria-label': 'Tally' });
   function updateTally() {
     const totalExpenses = Number(expense.amount) || 0;
-    const accounted = totalExpenses + form.totalCash + form.totalGpay;
+    const totalGpay = (Number(form.gpay1) || 0) + (Number(form.gpay2) || 0);
+    const accounted = totalExpenses + form.totalCash + totalGpay;
     const diff = Math.round((accounted - form.systemSales) * 100) / 100;
     const hasData = form.systemSales > 0 || accounted > 0;
     const state = !hasData ? 'idle' : diff === 0 ? 'good' : 'bad';
@@ -64,7 +66,8 @@ export default async function salesScreen(ctx) {
       h('dl', { class: 'tally__eq' },
         h('dt', null, 'Expenses'), h('dd', null, rupees(totalExpenses)),
         h('dt', null, 'Cash'), h('dd', null, rupees(form.totalCash)),
-        h('dt', null, 'GPay'), h('dd', null, rupees(form.totalGpay)),
+        h('dt', null, 'GPay 1'), h('dd', null, rupees(form.gpay1)),
+        h('dt', null, 'GPay 2'), h('dd', null, rupees(form.gpay2)),
         h('dt', { class: 'sum' }, 'Accounted'), h('dd', { class: 'sum' }, rupees(accounted)),
         h('dt', null, 'System sales'), h('dd', null, rupees(form.systemSales))
       )
@@ -157,9 +160,10 @@ export default async function salesScreen(ctx) {
     tally,
     h('section', { class: 'card stack' },
       moneyField({ label: 'System sales (from billing machine)', value: form.systemSales, disabled: !canEdit, onInput: (v) => { form.systemSales = v; markDirty(); } }),
+      moneyField({ label: 'Cash', value: form.totalCash, disabled: !canEdit, onInput: (v) => { form.totalCash = v; markDirty(); } }),
       h('div', { class: 'grid-2' },
-        moneyField({ label: 'Cash', value: form.totalCash, disabled: !canEdit, onInput: (v) => { form.totalCash = v; markDirty(); } }),
-        moneyField({ label: 'GPay / UPI', value: form.totalGpay, disabled: !canEdit, onInput: (v) => { form.totalGpay = v; markDirty(); } })
+        moneyField({ label: 'GPay 1', value: form.gpay1, disabled: !canEdit, onInput: (v) => { form.gpay1 = v; markDirty(); } }),
+        moneyField({ label: 'GPay 2', value: form.gpay2, disabled: !canEdit, onInput: (v) => { form.gpay2 = v; markDirty(); } })
       )
     ),
     expenseCard,
