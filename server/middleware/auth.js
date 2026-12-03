@@ -122,8 +122,8 @@ const requireSingleBranch = (req, res, next) => {
   next();
 };
 
-/** Managers may only change TODAY's records. The owner can change any day. */
-const canEditDate = (user, date) => user.role === 'owner' || date === today();
+/** Owners can change any day; managers can edit today's or any past date (before or present date). */
+const canEditDate = (user, date) => user.role === 'owner' || date <= today();
 
 module.exports = {
   authenticate,

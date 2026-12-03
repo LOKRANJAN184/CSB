@@ -34,7 +34,7 @@ router.get('/:date', async (req, res) => {
 router.put('/:date', async (req, res) => {
   const { date } = req.params;
   if (!isDate(date)) throw badRequest('Invalid date.');
-  if (!canEditDate(req.user, date)) throw forbidden(`Shop managers can only edit today's attendance.`);
+  if (!canEditDate(req.user, date)) throw forbidden('Shop managers can only edit today or past dates.');
   if (date > today()) throw badRequest('You cannot mark attendance for a future date.');
 
   const input = Array.isArray(req.body?.records) ? req.body.records : [];
